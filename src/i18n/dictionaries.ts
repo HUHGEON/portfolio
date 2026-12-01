@@ -244,6 +244,12 @@ const heogeon: Dictionary = {
           detail: "백엔드 개발 인턴",
           period: "2025 ~ 2026",
         },
+        {
+          icon: "school",
+          title: "LG U+ 유레카",
+          detail: "백엔드 과정 수료",
+          period: "2026.04 ~ 10",
+        },
       ],
       skills: ["Spring Boot", "MySQL", "AWS"],
     },
