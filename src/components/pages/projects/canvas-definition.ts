@@ -102,8 +102,8 @@ const projectOverviewMeta: Record<string, ProjectOverviewMeta> = {
   "media-inference": {
     subtitle: "엠트리센 인턴 · 사내 실무",
     summary:
-      "인턴 중 수행한 백엔드 프로토타입·데이터 분석 자동화·QA 실무입니다.\n\n미디어 추론 백엔드와 Streamlit 데이터 대시보드 2종을 개발하고, 자체 프로젝트 테스트와 타사 앱 QA·보고를 수행했습니다. (도메인·정량 성과는 대외비)",
-    highlights: ["미디어 추론 백엔드", "데이터 분석 자동화", "QA · 테스트"],
+      "인턴 중 수행한 백엔드 프로토타입·데이터 분석 자동화·QA 실무입니다.\n\n외부 연동 백엔드와 Streamlit 데이터 대시보드 2종을 개발하고, 자체 프로젝트 테스트와 타사 앱 QA·보고를 수행했습니다. (도메인·정량 성과는 대외비)",
+    highlights: ["외부 연동 백엔드", "데이터 분석 자동화", "QA · 테스트"],
     stack: ["Node.js", "Python", "Streamlit", "Docker"],
     icon: {
       src: "/icons/tech/nodejs.svg",

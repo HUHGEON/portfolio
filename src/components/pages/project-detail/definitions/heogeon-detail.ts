@@ -598,7 +598,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
       "앱은 전부 Fargate Spot 이다. 관측 스택만 EC2 인데, WAL 과 TSDB 가 재시작에도 남는 디스크에 있어야 하고 Fargate 디스크는 태스크와 함께 사라지기 때문이다",
       "단일 AZ · NAT 인스턴스 · 인터페이스 엔드포인트 끔은 모두 비용 결정이고, 되돌리는 변수를 코드에 남겨 두었다",
     ],
-    hook: "접수 완료와 외부 등록 완료를 분리해, 오픈 10초에 5,000명이 몰려도 접수는 즉시 끝내고 외부 등록은 느리거나 실패해도 끝까지 책임지는 사전예약 시스템입니다.",
+    hook: "접수 완료와 외부 등록 완료를 떼어 놓아 오픈 10초에 5,000명이 몰려도 접수는 바로 끝내고, 느리거나 실패하는 외부 등록은 끝까지 책임지는 사전예약 시스템입니다.",
     description:
       "LG유플러스 유레카 최종 융합 프로젝트에서 7인 팀이 만든 스마트폰 사전예약 서비스입니다. 예약을 최종 확정하는 외부 예약 시스템은 평균 0.5초가 걸리고 20건에 1건은 실패합니다. 두 일을 한 트랜잭션에 묶으면 둘 다 무너지므로, 사용자에게 응답을 돌려주는 순간과 외부에 등록이 서는 순간을 떼어 놓고 그 사이를 Transactional Outbox · SQS · 세대 재시도가 책임지게 했습니다. 서비스 8개와 배치 2개를 ECS Fargate 에 올리고 Terraform · Atlantis 로 운영했습니다. 저는 백엔드 저장소 커밋 677/1,420 으로 최다 기여했고 회원 인증 · 상품 · 리뷰 · 장바구니 · 럭키드로우와 공통 모듈(JWT 검증 · 읽기 캐시)을 맡았습니다.",
     role: "백엔드 · 인증 · 상품 · 장바구니 · 드로우 · 공통 모듈 (7인 팀)",
@@ -1074,13 +1074,8 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
     metrics: [
       {
         value: "9종",
-        label: "LLM 출력을 가둔 의도 스키마",
-        note: "recommend · order 4종 · confirm · exit · help · error, 이 밖의 값은 나올 수 없음",
-      },
-      {
-        value: "1,087줄",
-        label: "자유발화를 좁히는 시스템 프롬프트",
-        note: "변환 규칙 99개와 예시 JSON 35개로 샷 표현 · 온도 수식어 · 메뉴 교체까지 정규화",
+        label: "LLM 출력을 좁힌 의도 스키마",
+        note: "recommend · order 4종 · confirm · exit · help · error. 시스템 프롬프트에 변환 규칙 99개와 예시 JSON 35개로 정의",
       },
       {
         value: "42 / 47",
@@ -1095,7 +1090,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
     ],
     goals: [
       "자유발화 한 문장에 담긴 여러 요청을 순서대로 처리하는 음성 주문 백엔드 구현",
-      "LLM 출력을 intents·filters 스키마로 제한해 자연어 요청을 실행 가능한 형태로 안전하게 변환",
+      "LLM 출력을 intents·filters 스키마로 정의해 자연어 요청을 서버가 실행할 수 있는 형태로 변환",
       "멀티턴 대화 상태(pending·세션)를 서버가 직접 관리하는 구조 구축",
     ],
     features: [
@@ -1212,11 +1207,12 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
       "결제 시 메뉴별 수량을 그룹핑해 Orders 컬렉션(MongoDB Atlas)에 실제 저장 (팀 API 서버)",
     ],
     lessons:
-      "자연어 같은 비정형 입력을 백엔드에서 안전하게 실행하려면 LLM 출력 스키마(intents·filters)를 엄격하게 정의하고 대화 상태(pending·세션)는 서버가 관리해야 한다는 것을 배웠습니다.",
+      "자연어 같은 비정형 입력을 실행하려면 LLM에는 해석만 맡기고, 출력 형식과 대화 상태(pending · 세션)는 서버가 쥐어야 한다는 것을 배웠습니다. 이 생각은 다음 프로젝트인 해야지에서 출력 스키마를 모델 호출 단계(format=schema)에서 강제하는 것으로 이어졌습니다.",
     techChoices: [
       {
         name: "FastAPI · Uvicorn",
-        reason: "async 라우터로 LLM·백엔드 호출 대기를 비동기로 처리(NLP 서버)",
+        reason:
+          "async 라우터로 요청을 받고, API 서버 호출은 httpx.AsyncClient로 기다려 그동안 이벤트 루프를 놓아 줌(NLP 서버)",
       },
       {
         name: "gpt-4o-mini",
@@ -1242,7 +1238,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
 
   "live-chat": {
     diagramKey: "live-chat",
-    hook: "여러 Pod에 흩어진 시청자에게 메시지를 실시간으로 전달하고, 누가 누구를 왜 내보냈는지까지 서버가 책임지는 라이브 채팅 서버입니다.",
+    hook: "여러 Pod에 흩어진 시청자에게 메시지를 중계하고, 누가 누구를 왜 내보냈는지까지 서버가 책임지는 라이브 채팅 서버입니다. 프레임워크가 해 준다고 믿은 트랜잭션과 이벤트 루프 동작을 시험으로 하나씩 확인하며 만들었습니다.",
     description:
       "대규모 라이브 스트리밍·커머스 플랫폼 sapari에서 개발 중인 실시간 채팅 서버입니다. Spring WebFlux 논블로킹 WebSocket으로 연결을 받고 Redis Pub/Sub 패턴 구독으로 Pod 간 메시지를 중계합니다. 그 위에 권한 확인·레이트리밋·욕설 필터링과 멱등 처리·fail-open을 하나의 전송 파이프라인으로 묶고, 강퇴와 자동 밴 승급까지 같은 모듈에서 처리합니다. 채팅 모듈과 WebSocket 전송 계층은 전부 혼자 작성했고, 지금도 범위를 넓혀 가며 맡고 있습니다.",
     role: "sapari(라이브 스트리밍·커머스) 채팅 서버 단독 담당 (진행 중)",
@@ -1504,7 +1500,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
       "JPA 시험 스키마를 실제 Flyway 파일 전체에서 버전 순으로 적용하게 하고 마이그레이션 디렉터리를 시험 입력으로 선언. 그 전에는 유니크 인덱스를 지워도 시험이 832ms 만에 통과했음",
     ],
     lessons:
-      "논블로킹 파이프라인에서는 무엇을 검사하느냐만큼 어떤 순서로, 어느 에러 경계에서 검사하느냐가 정확성을 좌우합니다. fail-open 람다 안 throw 금지 같은 불변식을 코드로 보장하지 않으면 가용성 정책이 조용히 뒤집힌다는 것을 직접 겪었습니다. 통과하는 시험과 잡아내는 시험이 다르다는 것도 함께 배웠습니다. 트랜잭션을 대신 열어 주는 시험, 기대값을 정책에서 끌어오는 시험, 스키마 변경을 입력으로 보지 않는 시험은 전부 초록불이면서 아무것도 지키지 않았습니다.",
+      "애너테이션을 붙였다고 트랜잭션이 열리는 것은 아니었습니다. 논블로킹 파이프라인에서는 무엇을 검사하느냐만큼 어떤 순서로, 어느 에러 경계에서 검사하느냐가 정확성을 좌우합니다. fail-open 람다 안 throw 금지 같은 불변식을 코드로 보장하지 않으면 가용성 정책이 조용히 뒤집힌다는 것을 직접 겪었습니다. 통과하는 시험과 잡아내는 시험도 달랐습니다. 트랜잭션을 대신 열어 주는 시험, 기대값을 정책에서 끌어오는 시험, 스키마 변경을 입력으로 보지 않는 시험은 전부 초록불이면서 아무것도 지키지 않았습니다.",
     techChoices: [
       {
         name: "Spring WebFlux",
@@ -1552,7 +1548,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
   haeyaji: {
     logo: "/logos/haeyaji.png",
     diagramKey: "haeyaji",
-    hook: "작은 로컬 LLM에 규칙과 RAG를 붙여 ‘오늘 뭐 할지’ 추천이 덜 들쭉날쭉하게 만든 추천 서버입니다.",
+    hook: "작은 로컬 LLM이 틀리는 지점을 LLM 밖의 규칙과 RAG, 스키마 강제로 막은 ‘오늘 뭐 할지’ 추천 서버입니다. 시나리오 채점으로 약한 지점을 찾아 거절을 모델 호출 앞으로 옮겼습니다.",
     description:
       "날씨·시간대·위치를 보고 할 일을 실제 장소와 함께 추천하는 투두 앱입니다. 추천을 담당하는 NLP 서버를 혼자 개발했고, 백엔드에서는 날씨 중계·추천 게이트웨이·개인화 학습·알림 도메인을 맡았습니다.",
     role: "NLP 추천 서버 단독 개발 · 백엔드 날씨/추천/개인화/알림 도메인",
@@ -1577,8 +1573,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
         },
         {
           say: "추천 도우미",
-          result:
-            "대화 내용에서 관심 카테고리를 기록하고 쌓인 취향을 바탕으로 맞춤 추천",
+          result: "대화 내용에서 관심 카테고리를 기록하고 쌓인 취향에 맞춰 추천",
         },
         {
           say: "일정 추가",
@@ -1766,7 +1761,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
     problemTitle: "문제",
     problems: [
       "작은 로컬 LLM(2.4~7.8b)의 막연한 발화 오분류·없는 가게를 지어내는 환각·구조화 JSON 형식 깨짐",
-      "LLM 응답이 최대 20~45초 걸리는 동안 트랜잭션·커넥션을 붙잡으면 커넥션풀 고갈, 외부 API 호출 폭주와 알림 유실도 막아야 함",
+      "상세 추천은 중앙값 13초, 길게는 70초 걸리는데 그동안 트랜잭션·커넥션을 붙잡으면 커넥션풀 고갈, 외부 API 호출 폭주와 알림 유실도 막아야 함",
     ],
     solutions: [
       "LLM은 활동·검색어만 정하고, 카카오 후보 목록을 넣어 그 안에서만 고르게 하는 RAG로 없는 장소 추천 방지(후보에 없으면 장소 연결 해제)",
@@ -1797,7 +1792,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
       "LLM·네트워크 없이 도는 결정적 시험 229개(추천 서버 119 · 백엔드 본인 작성 110)로 규칙·라우팅·폴백·날씨 변환·알림 멱등성 회귀 검증",
     ],
     lessons:
-      "작은 로컬 LLM을 실서비스에 쓰려면 모델을 키우기보다 결과가 자주 바뀌는 부분(라우팅·검색어·환각)을 규칙·스키마 강제·RAG로 감싸 LLM이 판단하는 범위를 좁혀야 한다는 걸 배웠습니다. 그래야 품질·지연·장애 내성을 함께 챙길 수 있었습니다.",
+      "작은 로컬 LLM을 실서비스에 쓰려면 모델을 키우기보다 결과가 자주 바뀌는 부분(라우팅·검색어·환각)을 규칙·스키마 강제·RAG로 감싸 LLM이 판단하는 범위를 좁혀야 한다는 걸 배웠습니다. 그래야 품질·지연·장애 내성을 함께 챙길 수 있었습니다. 백엔드에서는 트랜잭션 경계가 곧 커넥션을 쥐는 시간이라는 것을 확인했습니다. open-in-view를 꺼 두었기 때문에 느린 호출 앞에서 트랜잭션을 끊는 것만으로 LLM이 답하는 동안 커넥션을 돌려줄 수 있었습니다.",
     techChoices: [
       {
         name: "Ollama + EXAONE 3.5",
@@ -1829,7 +1824,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
 
   "blog-platform": {
     diagramKey: "blog-platform",
-    hook: "엔드포인트마다 다른 인증 요구는 미들웨어로, 한국어 검색은 형태소 분석으로 해결한 블로그 백엔드입니다.",
+    hook: "엔드포인트마다 다른 인증 요구는 미들웨어 3종으로 나누고, 중복 좋아요와 스토리 만료 같은 규칙은 코드가 아니라 인덱스에 맡긴 블로그 백엔드입니다.",
     description:
       "인증·게시글·댓글·좋아요·팔로우·쪽지·스토리를 갖춘 블로그 플랫폼 백엔드 개인 프로젝트입니다.",
     role: "Express · MongoDB 백엔드 (개인)",
@@ -1985,16 +1980,16 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
       "토큰 payload의 type(access/refresh)으로 종류 구분, 발급·검증 로직은 JWT 유틸로 모듈화",
       "mecab-ya로 게시글의 한국어 명사를 추출하고 제목 키워드에 3배 가중치를 준 뒤 analyzed_keywords_text의 text 인덱스로 $text + textScore 유사글 추천",
       "컬렉션당 text 인덱스는 1개뿐인데 추천용이 이미 사용 → 일반 제목·본문 검색은 regex $or로 분리해 인덱스 충돌 회피",
-      "비밀번호는 스키마 pre-save 훅에서 bcrypt(cost 12)로 해싱, 좋아요는 unique 복합 인덱스로 중복 방지·$inc로 카운터 동기화",
+      "비밀번호는 스키마 pre-save 훅에서 bcrypt(cost 12)로 해싱. 좋아요는 조회 후 생성 사이에 동시 요청이 끼어도 (user_id, post_id) unique 복합 인덱스가 두 번째 생성을 거절하고, 카운터 $inc는 생성이 성공한 뒤에만 실행",
       "스토리는 TTL 인덱스로 24시간 뒤 자동 삭제",
     ],
     results: [
       "인증(3종)·게시글·댓글·좋아요·팔로우·쪽지·스토리 8개 도메인에 걸쳐 엔드포인트 36개를 혼자 설계·구현 (99커밋 전부 본인)",
-      "형태소 기반 유사글 추천·조회수+좋아요+댓글 합산 인기순 정렬·24시간 TTL 스토리 등 기본 CRUD를 넘어서는 기능을 인덱스·aggregate로 구현",
+      "형태소 기반 유사글 추천, 조회수 + 좋아요 + 댓글 합산 인기순 정렬, 24시간 TTL 스토리를 인덱스와 aggregate로 구현",
       "정합성을 애플리케이션 코드가 아니라 인덱스에 맡김: 좋아요 중복은 (user_id, post_id) 유니크 복합 인덱스, 스토리 만료는 TTL 인덱스 86,400초, 쪽지 목록은 보낸·받은 양방향 복합 인덱스",
     ],
     lessons:
-      "한글에서 의미 단위(명사)를 뽑으려면 형태소 분석기가 필요했습니다. MongoDB text 인덱스 제약(컬렉션당 1개)에 부딪히면서 같은 데이터라도 목적에 따라 검색 전략(추천은 형태소+text, 검색은 regex)을 나눠야 한다는 것도 체감했습니다.",
+      "한글에서 의미 단위(명사)를 뽑으려면 형태소 분석기가 필요했습니다. MongoDB text 인덱스 제약(컬렉션당 1개)에 부딪히면서 같은 데이터라도 목적에 따라 검색 전략(추천은 형태소+text, 검색은 regex)을 나눠야 한다는 것도 체감했습니다. 중복 좋아요처럼 틀리면 안 되는 규칙은 앱의 ‘조회 후 생성’에 맡기면 두 요청이 동시에 조회를 통과할 수 있어, 마지막 판정을 유니크 인덱스에 두었습니다.",
     techChoices: [
       {
         name: "Express",
@@ -2031,7 +2026,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
   zogakzip: {
     logo: "/logos/zogakzip.png",
     diagramKey: "zogakzip",
-    hook: "그룹·게시글·이미지 계층의 추억 기록 서비스 백엔드를 2인 팀으로 개발했습니다.",
+    hook: "그룹 > 게시글 > 댓글 · 이미지 계층의 추억 기록 서비스 백엔드입니다. 2인 팀에서 게시글 API와 이미지 업로드, 시각을 한국 시간으로 내보내는 응답 처리를 맡았습니다.",
     description:
       "그룹 > 게시글 > 댓글·이미지 계층의 추억 기록 서비스 백엔드입니다. 게시글 API·이미지 업로드와 한국 시간대(KST) 일관 처리를 맡았고 활동 기반 배지 시스템은 팀이 함께 만들었습니다.",
     role: "게시글 API · 이미지 업로드 · KST 시간대 처리 (2인 팀)",
@@ -2042,8 +2037,8 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
         href: "https://github.com/ZOGAKZIP-4team/BE/pull/19",
       },
       {
-        label: "시간대 변경 (PR #9)",
-        href: "https://github.com/ZOGAKZIP-4team/BE/pull/9",
+        label: "시간대 응답 포맷 (PR #12)",
+        href: "https://github.com/ZOGAKZIP-4team/BE/pull/12",
       },
     ],
     award: "코드잇 데모데이 대상",
@@ -2078,7 +2073,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
       {
         emoji: "🕐",
         title: "KST 시간대 통일",
-        desc: "moment-timezone으로 저장·응답 시각을 Asia/Seoul 기준으로 통일",
+        desc: "UTC로 저장된 시각을 응답에서 moment-timezone으로 Asia/Seoul 포맷해 그룹 · 게시글 · 댓글의 표시 시각을 맞춤",
       },
       {
         emoji: "🔢",
@@ -2138,29 +2133,29 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
         "Express 라우트에서 클라이언트 요청의 ObjectId·필수 필드 검증",
         "이미지는 Multer로 고유 파일명 생성·MIME 이중 검사 후 저장하고 절대 URL로 서빙",
         "게시글·댓글 등록 시 상위 문서의 카운터(postCount·commentCount)를 $inc로 동기화",
-        "moment-timezone으로 저장·응답 시각을 KST로 맞춰 시간대 오차 제거",
+        "저장된 UTC 시각을 응답 직렬화에서 moment-timezone으로 KST 포맷",
         "활동 조건 충족 시 이벤트 훅(즉시)·24시간 배치(시간 경과형)로 배지 갱신 (팀 공동 구현)",
       ],
     },
     problemTitle: "문제",
     problems: [
       "그룹 > 게시글 > 이미지 계층의 참조 구조를 잡고 게시글 수 등 카운터를 일관되게 동기화해야 함",
-      "저장(UTC)과 응답(KST) 시각이 어긋나 모든 도메인에서 저장·표시 시각을 통일해야 함",
+      "Date를 그대로 응답하면 UTC 기준 ISO 문자열로 나가 한국 시간과 9시간 차이가 나므로, 모든 도메인의 표시 시각을 한 기준으로 맞춰야 함",
     ],
     solutions: [
       "Group/Post/Comment/Image 스키마를 참조 필드로 계층화하고 게시글·댓글 등록 시 상위 문서의 postCount·commentCount를 $inc로 동기화",
       "Multer diskStorage로 고유 파일명 생성, MIME·확장자 이중 검사 후 절대 URL로 저장하고 express.static으로 서빙",
-      "moment-timezone으로 저장 시 Asia/Seoul로 변환하고 응답도 KST 포맷으로 맞춰 시간대 오차 제거",
+      "MongoDB Date는 시간대 정보 없이 UTC 기준 순간으로 저장되므로 저장값은 그대로 두고, 응답 직렬화에서 moment-timezone으로 Asia/Seoul 포맷을 적용",
       "게시글 목록 정렬·페이지네이션 지원, 배지 개수로 정렬할 때만 $addFields로 aggregation을 동적 구성",
       "활동 조건(연속 게시·누적 공감 등)을 채우면 배지를 자동 부여하는 시스템 팀 공동 구축, 이벤트 훅·24시간 배치로 갱신",
     ],
     results: [
       "그룹·게시글·댓글·이미지 CRUD와 공감·공개 여부 조회 등 엔드포인트 21개를 2인 팀으로 완성",
       "담당한 게시글 API·이미지 업로드·KST 시간대 처리를 구현해 머지, 게시글 검색은 제목과 태그를 한 번에 찾도록 확장",
-      "저장은 UTC, 응답은 KST로 갈려 있던 것을 한 기준으로 모아 도메인마다 다르게 보이던 시각을 맞춤",
+      "그룹 · 게시글 · 댓글 응답의 시각을 모두 같은 KST 포맷(YYYY-MM-DD HH:mm:ss)으로 맞춤",
     ],
     lessons:
-      "팀 개발에서는 도메인 경계를 나누고 각자 맡은 API와 데이터 규칙(참조 계층·카운터·시간대)을 일관되게 지켜야 전체 통합 속도가 빨라진다는 것을 배웠습니다.",
+      "시간대는 저장값이 아니라 보여 줄 때 정할 문제라는 것을 배웠습니다. MongoDB Date는 시간대 없이 한 순간으로 저장되므로 저장값은 그대로 두고 응답에서 Asia/Seoul로 포맷했습니다. 2인 팀에서 도메인을 나눠 맡으면서 시각 포맷과 상위 문서 카운터 갱신 같은 규칙을 한 곳에서 정해 두어야 서로의 API가 같은 모양으로 맞는다는 것도 배웠습니다.",
     techChoices: [
       {
         name: "Express",
@@ -2174,7 +2169,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
       },
       {
         name: "moment-timezone",
-        reason: "저장·응답 시각을 KST로 통일해 시간대 오차 제거",
+        reason: "UTC로 저장된 Date를 응답에서 Asia/Seoul 포맷으로 변환",
       },
       {
         name: "Multer",
@@ -2185,7 +2180,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
 
   "coupon-yaho": {
     diagramKey: "coupon-yaho",
-    hook: "선착순 요청이 한꺼번에 몰려도 한정 수량 쿠폰을 정확히 발급하고, 그 결과를 데이터로 검증하는 시스템입니다.",
+    hook: "선착순 요청이 몰려도 한정 수량 쿠폰을 정확히 발급하는 시스템입니다. 개선 효과는 평균이 아니라 포화 지점에서 쟀고, 검증 배치의 ‘0건’은 오류 700건을 심어 전부 찾은 뒤에야 믿었습니다.",
     description:
       "LG유플러스 유레카 백엔드 종합 프로젝트에서 5인 팀이 만든 통신사 브랜드데이 선착순 쿠폰 발급 시스템(쿠폰 야호~)입니다. 팀은 병목을 측정하면서 MySQL 락, 조건부 원자 UPDATE, Redis Lua 선점, 적응형 대기열 순으로 구조를 바꿔 왔고, 저는 조장으로서 검증 배치, 시드 생성기, 부하 시험 결과의 DB 대조를 맡았습니다.",
     role: "조장 · 배치 · 검증 · 스키마 (5인 팀)",
@@ -2279,11 +2274,13 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
         ],
         causes: [
           "재고 행이 회차당 하나뿐이라 모든 발급이 같은 잠금을 순서대로 통과하고 FOR UPDATE는 조회 시점부터 INSERT까지 임계구간에 넣어 잠금 구간이 김",
+          "InnoDB 행 잠금은 커밋할 때까지 풀리지 않으므로, 트랜잭션 앞에서 잡은 잠금은 뒤따르는 발급 · 이력 INSERT 시간까지 다른 요청의 대기 시간이 됨",
           "도착률을 올리자 450 req/s부터 성공 응답 중앙값이 1초 이상인 회차가 나왔고(1/7), 500 req/s에선 7회 중 4회로 늘어남",
           "지연이 커진 회차도 5xx 없이 느려지기만 해서 가용성 지표만으로는 문제를 잡지 못함",
         ],
         solutions: [
-          "검사와 차감을 UPDATE … WHERE active_count < total_quantity 한 문장으로 합쳐 잠금이 UPDATE에서 시작되게 하고 영향 행이 0이면 소진으로 판정",
+          "검사와 차감을 UPDATE … WHERE active_count < total_quantity 한 문장으로 합치고, 발급 · 이력 INSERT를 먼저 끝낸 뒤 트랜잭션 맨 끝에서 실행해 잠금을 가장 늦게 잡게 함. 영향 행이 0이면 소진으로 판정해 전체 롤백",
+          "JPA는 save만으로 INSERT를 바로 보내지 않을 수 있어 saveAndFlush로 보내고 재고 UPDATE에 flushAutomatically를 걸어, 코드 순서가 아니라 실제 SQL 순서를 고정",
           "1인 1매는 UNIQUE(coupon_id, member_id)로 DB에서 최종 보장",
           "이후 재고 판정을 Redis Lua 선점으로 옮기고 앞단에 적응형 대기열을 두는 구조로 확장 (아래 버전별 발전 과정)",
         ],
@@ -2462,7 +2459,7 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
     diagramKey: "intern-arch",
     hook: "백엔드 프로토타입 개발부터 데이터 분석 자동화, QA까지 맡은 사내 실무입니다.",
     description:
-      "엠트리센 인턴 기간에 맡은 사내 실무를 기술 위주로 정리했습니다. 기획팀에서 조사용 엑셀 작업을 부탁받았는데, 반복되는 작업이라 스스로 대시보드로 자동화했습니다. 도메인·세부 기능·정량 성과는 대외비라 사용 기술과 구조만 공개합니다.",
+      "인턴 기간에 맡은 사내 실무를 기술 위주로 정리했습니다. 기획팀에서 조사용 엑셀 작업을 부탁받았는데, 반복되는 작업이라 스스로 대시보드로 자동화했습니다. 도메인·세부 기능·정량 성과는 대외비라 사용 기술과 구조만 공개합니다.",
     role: "백엔드 · 데이터 분석 자동화 · QA (사내 프로토타입)",
     period: "2025.08 ~ 2026.01",
     repoNote: "사내 · 비공개 저장소",
@@ -2493,7 +2490,8 @@ export const HEO_PROJECT_DETAILS: Record<string, HeoProjectDetail> = {
     problems: [],
     solutions: [],
     results: [],
-    lessons: "",
+    lessons:
+      "외부 서버 두 곳을 차례로 부르면 기다리는 시간이 더해지므로 한 핸들러에서 Promise.all로 동시에 불렀고, 목록 캐시는 TTL에만 맡기지 않고 쓰기 때 무효화했습니다. 테스트를 쓰려다 보니 핸들러에 섞여 있던 외부 호출 · DB · 캐시를 떼어 내야 했고, 시험하기 쉬운 구조와 역할이 나뉜 구조가 같다는 것을 배웠습니다.",
     techChoices: [
       {
         name: "Node.js · Express",
