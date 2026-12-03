@@ -188,16 +188,6 @@ function ArchViewer({
   return (
     <>
       <div className="group relative overflow-hidden rounded-xl dark:border dark:border-[var(--border)] dark:bg-[var(--card)] dark:p-3 dark:shadow-[var(--shadow-sm)]">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="아키텍처 확대"
-          className="absolute right-4 top-4 z-10 inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)]/90 px-3 py-2 font-mono text-[12px] text-[var(--dim)] shadow-[var(--shadow-sm)] backdrop-blur transition hover:border-[var(--accent-line)] hover:text-[var(--accent)] focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-        >
-          <Maximize2 size={12} />
-          <span className="sm:hidden">눌러서 확대</span>
-          <span className="hidden sm:inline">확대</span>
-        </button>
         {/* background opens the viewer; nodes inside stop the click and select instead */}
         <div onClick={() => setOpen(true)} className="block w-full cursor-zoom-in">
           <div
@@ -231,83 +221,93 @@ function ArchViewer({
           </div>
         </div>
       </div>
-      {canPlay ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {step === null ? (
-            <button
-              type="button"
-              onClick={() => {
-                goTo(0);
-                setPlaying(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-md border border-[var(--accent-line)] bg-[var(--accent-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-white"
-            >
-              <Play size={13} /> 동작 흐름 재생
-            </button>
-          ) : (
-            <>
-              {[
-                {
-                  l: "이전 단계",
-                  icon: ChevronLeft,
-                  fn: () => {
-                    setPlaying(false);
-                    goTo(Math.max(0, step - 1));
-                  },
-                },
-                {
-                  l: playing ? "일시정지" : "계속 재생",
-                  icon: playing ? Pause : Play,
-                  fn: () => {
-                    if (!playing && step >= steps.length - 1) goTo(0);
-                    setPlaying(!playing);
-                  },
-                },
-                {
-                  l: "다음 단계",
-                  icon: ChevronRight,
-                  fn: () => {
-                    setPlaying(false);
-                    goTo(Math.min(steps.length - 1, step + 1));
-                  },
-                },
-              ].map(({ l, icon: Icon, fn }) => (
-                <button
-                  key={l}
-                  type="button"
-                  aria-label={l}
-                  onClick={fn}
-                  className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)] transition hover:border-[var(--accent-line)] hover:text-[var(--accent)]"
-                >
-                  <Icon size={15} />
-                </button>
-              ))}
-              <span className="font-mono text-[12.5px] text-[var(--faint)]">
-                {step + 1} / {steps.length}
-              </span>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[13px] text-[var(--dim)] transition hover:border-[var(--accent-line)] hover:text-[var(--accent)]"
+          aria-label="아키텍처 크게 보기"
+        >
+          <Maximize2 size={13} /> 크게 보기
+        </button>
+        {canPlay ? (
+          <>
+            {step === null ? (
               <button
                 type="button"
                 onClick={() => {
-                  setPlaying(false);
-                  setStep(null);
+                  goTo(0);
+                  setPlaying(true);
                 }}
-                className="ml-1 text-[12.5px] text-[var(--faint)] underline-offset-2 transition hover:text-[var(--text)] hover:underline"
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--accent-line)] bg-[var(--accent-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--accent)] transition hover:bg-[var(--accent)] hover:text-white"
               >
-                재생 끝내기
+                <Play size={13} /> 동작 흐름 재생
               </button>
-            </>
-          )}
-          {step === null && !selected ? (
-            <span className="hidden text-[12.5px] text-[var(--faint)] sm:inline">
-              또는 항목에 마우스를 올리거나 눌러 연결과 설명을 확인하세요.
-            </span>
-          ) : null}
-        </div>
-      ) : !selected ? (
-        <p className="mt-2 hidden text-[12.5px] text-[var(--faint)] sm:block">
-          항목에 마우스를 올리면 연결이, 누르면 설명이 보입니다.
-        </p>
-      ) : null}
+            ) : (
+              <>
+                {[
+                  {
+                    l: "이전 단계",
+                    icon: ChevronLeft,
+                    fn: () => {
+                      setPlaying(false);
+                      goTo(Math.max(0, step - 1));
+                    },
+                  },
+                  {
+                    l: playing ? "일시정지" : "계속 재생",
+                    icon: playing ? Pause : Play,
+                    fn: () => {
+                      if (!playing && step >= steps.length - 1) goTo(0);
+                      setPlaying(!playing);
+                    },
+                  },
+                  {
+                    l: "다음 단계",
+                    icon: ChevronRight,
+                    fn: () => {
+                      setPlaying(false);
+                      goTo(Math.min(steps.length - 1, step + 1));
+                    },
+                  },
+                ].map(({ l, icon: Icon, fn }) => (
+                  <button
+                    key={l}
+                    type="button"
+                    aria-label={l}
+                    onClick={fn}
+                    className="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)] transition hover:border-[var(--accent-line)] hover:text-[var(--accent)]"
+                  >
+                    <Icon size={15} />
+                  </button>
+                ))}
+                <span className="font-mono text-[12.5px] text-[var(--faint)]">
+                  {step + 1} / {steps.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false);
+                    setStep(null);
+                  }}
+                  className="ml-1 text-[12.5px] text-[var(--faint)] underline-offset-2 transition hover:text-[var(--text)] hover:underline"
+                >
+                  재생 끝내기
+                </button>
+              </>
+            )}
+            {step === null && !selected ? (
+              <span className="hidden text-[12.5px] text-[var(--faint)] sm:inline">
+                또는 항목에 마우스를 올리거나 눌러 연결과 설명을 확인하세요.
+              </span>
+            ) : null}
+          </>
+        ) : !selected ? (
+          <span className="hidden text-[12.5px] text-[var(--faint)] sm:inline">
+            항목에 마우스를 올리면 연결이, 누르면 설명이 보입니다.
+          </span>
+        ) : null}
+      </div>
       {selected ? (
         <ArchDetail
           spec={spec}
@@ -397,13 +397,38 @@ function ArchLightbox({
     e.preventDefault();
     setZoom((z) => clampZoom(z - e.deltaY * 0.0015));
   };
+  // two fingers pinch-zoom (the canvas is touch-none, so the browser won't do it)
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d0: number; z0: number } | null>(null);
+  const spread = () => {
+    const [a, b] = [...pointers.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
   const onPointerDown = (e: React.PointerEvent) => {
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // pointer already gone (e.g. lifted mid-event); capture is only a nicety
+    }
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      pinch.current = { d0: spread(), z0: zoom };
+      drag.current = null;
+      moved.current = true; // a pinch is never a tap on a node
+      return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, ox: pos.x, oy: pos.y };
     moved.current = false;
     setDragging(true);
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (pointers.current.has(e.pointerId)) {
+      pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinch.current && pointers.current.size >= 2) {
+      setZoom(clampZoom((pinch.current.z0 * spread()) / pinch.current.d0));
+      return;
+    }
     if (!drag.current) return;
     if (Math.hypot(e.clientX - drag.current.x, e.clientY - drag.current.y) > 4) {
       moved.current = true;
@@ -413,13 +438,21 @@ function ArchLightbox({
       y: drag.current.oy + (e.clientY - drag.current.y),
     });
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    const rest = [...pointers.current.values()][0];
+    if (rest) {
+      // one finger left after a pinch: keep panning from where it is, no jump
+      drag.current = { x: rest.x, y: rest.y, ox: pos.x, oy: pos.y };
+      return;
+    }
     drag.current = null;
     setDragging(false);
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex flex-col bg-[var(--bg)]/92 backdrop-blur-md">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-[var(--bg)]">
       {/* toolbar */}
       <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--card-2)] px-4 py-3">
         <span className="flex min-w-0 items-center gap-2 font-mono text-[13px] text-[var(--dim)]">
@@ -469,6 +502,7 @@ function ArchLightbox({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerLeave={onPointerUp}
+        onPointerCancel={onPointerUp}
       >
         <div
           className="absolute left-1/2 top-1/2"
@@ -500,7 +534,7 @@ function ArchLightbox({
         />
       ) : null}
       <p className="border-t border-[var(--border)] bg-[var(--card-2)] py-2 text-center font-mono text-[12px] text-[var(--faint)]">
-        스크롤 확대·축소 · 드래그로 이동 · 항목 클릭 시 설명 · ESC 닫기
+        스크롤·두 손가락으로 확대 · 드래그로 이동 · 항목 클릭 시 설명 · ESC 닫기
       </p>
     </div>,
     document.body,
