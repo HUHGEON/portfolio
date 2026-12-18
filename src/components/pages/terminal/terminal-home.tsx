@@ -1,4 +1,4 @@
-import { Building2, FileDown, GraduationCap } from "lucide-react";
+import { BadgeCheck, Building2, FileDown, GraduationCap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { HEO_PROJECT_DETAILS } from "@/components/pages/project-detail/definitions/heogeon-detail";
@@ -141,6 +141,22 @@ export function TerminalHome({ dictionary }: { dictionary: Dictionary }) {
                 </span>
               );
             })}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {home.profileCard.certifications.map((cert) => (
+              <span
+                key={cert.title}
+                className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--card-2)] px-3 py-1.5 text-[13px]"
+              >
+                <BadgeCheck size={13} className="shrink-0 text-[var(--accent)]" />
+                <span className="font-semibold text-[var(--text)]">{cert.title}</span>
+                {/* the issuer makes the chip wider than a phone screen */}
+                <span className="hidden text-[var(--dim)] sm:inline">
+                  {cert.issuer}
+                </span>
+                <span className="text-[var(--faint)]">· {cert.date}</span>
+              </span>
+            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             {awards.map((a) => (

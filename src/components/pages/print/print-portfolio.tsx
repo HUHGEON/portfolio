@@ -281,6 +281,16 @@ function ProfileSheet({
           </div>
         </div>
         <div>
+          <Heading>자격증</Heading>
+          <ul className="mb-4 space-y-1 text-[12px]">
+            {home.profileCard.certifications.map((cert) => (
+              <li key={cert.title} className="flex gap-2">
+                <span className="font-semibold text-[var(--text)]">{cert.title}</span>
+                <span className="text-[var(--dim)]">{cert.issuer}</span>
+                <span className="ml-auto text-[var(--faint)]">{cert.date}</span>
+              </li>
+            ))}
+          </ul>
           <Heading>연락처</Heading>
           <ul className="space-y-1 text-[12px]">
             <li>

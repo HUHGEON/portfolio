@@ -71,6 +71,11 @@ export type Dictionary = {
         detail: string;
         period: string;
       }>;
+      certifications: Array<{
+        title: string;
+        issuer: string;
+        date: string;
+      }>;
       skills: string[];
     };
     projectSectionTitle: string;
@@ -250,6 +255,10 @@ const heogeon: Dictionary = {
           detail: "백엔드 과정 수료",
           period: "2026.04 ~ 10",
         },
+      ],
+      certifications: [
+        { title: "정보처리기사", issuer: "한국산업인력공단", date: "2026.12" },
+        { title: "SQL 개발자 (SQLD)", issuer: "한국데이터산업진흥원", date: "2025.06" },
       ],
       skills: ["Spring Boot", "MySQL", "AWS"],
     },
